@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="fi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#111313" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="E61 Audio" />
+    <title>Äänipöytä · E61 Audio</title>
+    <link rel="manifest" href="./app.webmanifest" />
+    <link rel="apple-touch-icon" href="./icon-180.png" />
+    <link rel="icon" href="./icon-192.png" />
+    <link rel="stylesheet" href="./style.css" />
+    <script defer src="./engine.js"></script>
+    <script defer src="./preview.js"></script>
+    <script defer src="./spectrum.js"></script>
+    <script defer src="./app.js"></script>
+    <script defer src="./spotify-config.js"></script>
+    <script defer src="./spotify-api.js"></script>
+    <script defer src="./spotify-ui.js"></script>
+  </head>
+  <body>
+    <header class="mast">
+      <div class="mast-inner">
+        <div class="brand">
+          <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span
+          ><b>E61<span> AUDIO</span></b>
+        </div>
+        <div class="nav">
+          <button class="navbtn" id="queueOpen">
+            <i data-icon="queue"></i>Jono <span id="qCount">1</span></button
+          ><button id="helpOpen" class="navbtn"><i data-icon="help"></i>Ohje</button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <div class="pagehead">
+        <div>
+          <div class="kicker"><span class="dash"></span>BMW E61 TOURING</div>
+          <h1>Äänipöytä<span class="period">.</span></h1>
+        </div>
+        <button class="primary" id="add"><i data-icon="plus"></i>Lisää musiikkia</button>
+        <input
+          id="files"
+          type="file"
+          accept="audio/*,.mp3,.m4a,.aac,.wav,.aif,.aiff,.flac,.ogg,.opus"
+          multiple
+          hidden
+        />
+      </div>
+      <div class="modes" role="group" aria-label="Musiikin lähde">
+        <button id="localMode" aria-pressed="true"><i data-icon="disc"></i>Omat kappaleet</button
+        ><button id="spMode" aria-pressed="false"><i data-icon="phone"></i>iPhonen Spotify</button>
+      </div>
+      <div id="localPanels">
+        <div class="topgrid">
+          <section class="panel player" aria-labelledby="playerHeading">
+            <div class="panel-top">
+              <h2 class="panel-label" id="playerHeading"><i data-icon="disc"></i>Soitin</h2>
+              <span class="state" id="playerState">Valmiina</span>
+            </div>
+            <div class="track">
+              <div id="cover" class="cover">
+                <img src="./yolinja.jpg" alt="Tumma E61 Touring ilta-auringossa" /><i data-icon="disc"></i>
+              </div>
+              <div class="trackinfo">
+                <div class="kicker" id="trackKind">TESTIRAITA</div>
+                <h3 id="title">Yölinja</h3>
+                <span id="artist">E61 Audio</span>
+              </div>
+            </div>
+            <div class="seekline">
+              <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Kappaleen toistokohta" />
+              <div class="times"><span id="elapsed">0:00</span><span id="duration">–:––</span></div>
+            </div>
+            <div class="transport">
+              <div class="slot">
+                <button
+                  class="toolbtn"
+                  id="loop"
+                  aria-label="Toista kappaletta uudelleen"
+                  aria-pressed="false"
+                  title="Toista kappaletta uudelleen"
+                >
+                  <i data-icon="repeat"></i>
+                </button>
+              </div>
+              <button
+                class="toolbtn"
+                id="prev"
+                aria-label="Edellinen kappale tai kappaleen alku"
+                title="Edellinen tai alkuun"
+              >
+                <i data-icon="prev"></i></button
+              ><button id="play" aria-label="Toista" title="Toista"><i data-icon="play"></i></button
+              ><button class="toolbtn" id="next" aria-label="Seuraava kappale" title="Seuraava kappale">
+                <i data-icon="next"></i>
+              </button>
+              <div class="slot endslot"><span id="pos">01 / 01</span></div>
+            </div>
+          </section>
+          <section class="panel monitor" aria-labelledby="spectrumHeading">
+            <div class="panel-top">
+              <h2 class="panel-label" id="spectrumHeading"><i data-icon="spectrum"></i>Taajuusspektri</h2>
+              <span class="monitor-mode" id="monitorMode">ESIKATSELU</span>
+            </div>
+            <div class="screen">
+              <div class="dbaxis"><span>−22</span><span>−44</span><span>−66</span><span>−88</span></div>
+              <div class="plot">
+                <canvas id="spectrum" aria-label="Äänisignaalin taajuusspektri"></canvas>
+                <div class="hzaxis">
+                  <span>32</span><span>125</span><span>500</span><span>2k</span><span>8k</span
+                  ><span>16k</span>
+                </div>
+              </div>
+            </div>
+            <div class="monitor-footer">
+              <span><span class="led"></span><span id="monitorFoot">Yölinja · näyte kohdasta 0:06</span></span
+              ><span class="unit">Hz / dB</span>
+            </div>
+          </section>
+        </div>
+        <section class="panel eq" aria-labelledby="eqHeading">
+          <div class="eqhead">
+            <div class="eqtitle">
+              <span class="eqsymbol"><i data-icon="sliders"></i></span>
+              <h2 id="eqHeading">Taajuuskorjain</h2>
+            </div>
+            <button id="bypass" class="eqswitch" aria-pressed="true" aria-label="Taajuuskorjain käytössä">
+              <span id="eqState">EQ käytössä</span><span class="switch"><i></i></span>
+            </button>
+          </div>
+          <div class="eqbody">
+            <div id="presets" role="group" aria-label="Ääniprofiili"></div>
+            <div class="profileline"><span class="cross">✦</span><span id="profileDesc"></span></div>
+            <div id="faders" aria-label="Taajuusalueiden vahvistukset"></div>
+          </div>
+        </section>
+      </div>
+      <section class="panel remote" id="spPanel" hidden aria-labelledby="spHeading">
+        <div class="spHead">
+          <div>
+            <h2 id="spHeading">iPhonen kaukosäädin</h2>
+            <p>
+              iPhone soittaa musiikin Bluetoothilla FM-lähettimeen. iPad ohjaa toistoa verkon kautta.
+              Taajuuskorjain toimii Omat kappaleet -tilassa.
+            </p>
+          </div>
+          <img src="./spotify-logo.png" alt="Spotify" width="93" height="28" />
+        </div>
+        <div id="spSetup" class="spBody">
+          <div class="spHandoff" id="spReturn" hidden>
+            <h3>Jatka Koti-valikon sovelluksessa</h3>
+            <p>
+              Kopioi kertakäyttöinen paluulinkki. Avaa Koti-valikon E61 Audio, valitse Viimeistele
+              kirjautuminen ja liitä linkki kenttään.
+            </p>
+            <button class="primary" type="button" id="spCopyReturn">Kopioi kertakäyttöinen paluulinkki</button
+            ><input
+              id="spManualCopy"
+              readonly
+              hidden
+              aria-label="Kopioitava kertakäyttöinen paluulinkki"
+              autocomplete="off"
+            />
+          </div>
+          <details id="spFinish" hidden>
+            <summary>Viimeistele kirjautuminen</summary>
+            <form id="spFinishForm">
+              <label for="spReturnInput">Safarista kopioitu kertakäyttöinen paluulinkki</label>
+              <div class="spField">
+                <input
+                  type="password"
+                  id="spReturnInput"
+                  autocomplete="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  required
+                /><button class="primary" type="submit" id="spSubmitReturn">Viimeistele</button>
+              </div>
+            </form>
+          </details>
+          <form id="spForm">
+            <p id="spSignInHint" hidden>Kirjaudu samalla Premium-tilillä kuin iPhonen Spotify.</p>
+            <label for="spId" id="spIdLabel">Spotify-sovelluksen Client ID</label>
+            <div class="spField">
+              <input
+                id="spId"
+                type="text"
+                autocomplete="off"
+                autocapitalize="off"
+                spellcheck="false"
+                maxlength="32"
+                placeholder="Julkinen Client ID"
+                required
+              /><button class="primary" type="submit" id="spConnect">Yhdistä Spotify</button>
+            </div>
+          </form>
+          <details id="spInstructions">
+            <summary>Ensimmäisen käyttökerran asetukset</summary>
+            <ol>
+              <li>
+                Avaa Spotify Developer Dashboard omalla Premium-tililläsi ja valitse <b>Create app</b>. Anna
+                nimeksi esimerkiksi E61 Audio ja valitse <b>Web API</b>.
+                <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener noreferrer"
+                  >Avaa Dashboard</a
+                >
+              </li>
+              <li>
+                Lisää tämä osoite kokonaisena sovelluksen <b>Redirect URIs</b> -kenttään ja tallenna
+                asetukset.
+                <div class="spRedirect">
+                  <code id="spRedirect"></code
+                  ><button class="spSmall" type="button" id="spCopy">Kopioi osoite</button>
+                </div>
+              </li>
+              <li>
+                Kopioi asetusten julkinen <b>Client ID</b> yllä olevaan kenttään. Valitse
+                <b>Yhdistä Spotify</b> ja kirjaudu samalla tilillä kuin iPhonessa.
+              </li>
+            </ol>
+          </details>
+        </div>
+        <div id="spConnected" class="spBody" hidden>
+          <label for="spDevice">Ohjattava iPhone</label>
+          <div class="spField">
+            <select id="spDevice">
+              <option value="">Valitse puhelin</option></select
+            ><button id="spRefresh" class="spSmall">Päivitä laitteet</button>
+          </div>
+          <div class="spDeck">
+            <div class="spTrack">
+              <span id="spState" class="kicker">TOISTO</span>
+              <h3 id="spTitle">Valitse iPhone</h3>
+              <p id="spArtist"></p>
+              <a id="spLink" target="_blank" rel="noopener noreferrer" hidden>Avaa Spotifyssa</a>
+            </div>
+            <div class="spControls">
+              <button class="toolbtn" id="spPrevious" aria-label="Edellinen kappale" disabled>
+                <i data-icon="prev"></i></button
+              ><button class="spMain" id="spToggle" disabled>Toista</button
+              ><button class="toolbtn" id="spNext" aria-label="Seuraava kappale" disabled>
+                <i data-icon="next"></i>
+              </button>
+            </div>
+          </div>
+          <button id="spDisconnect" class="spDisconnect">Katkaise tilin yhteys</button>
+        </div>
+        <p class="spMessage" id="spMessage" role="status" aria-live="polite"></p>
+      </section>
+      <footer><span class="brandmini">E61 AUDIO</span><span>iPad-äänisoitin</span></footer>
+      <audio id="audio" preload="metadata" playsinline src="./yolinja.mp3"></audio>
+    </main>
+    <dialog id="queueDialog">
+      <div class="dialoghead">
+        <h2>Toistojono</h2>
+        <button class="close" aria-label="Sulje"><i data-icon="close"></i></button>
+      </div>
+      <ol id="queueList"></ol>
+      <p id="storageNote">Omat kappaleet tallentuvat tämän laitteen selaimeen.</p>
+      <button class="primary" id="queueAdd"><i data-icon="plus"></i>Lisää musiikkia</button>
+    </dialog>
+    <dialog id="helpDialog">
+      <div class="dialoghead">
+        <h2>Kuuntelu autossa</h2>
+        <button class="close" aria-label="Sulje"><i data-icon="close"></i></button>
+      </div>
+      <h3>Yhdistä FM-lähetin</h3>
+      <p>
+        Parita iPad lähettimeen iPadin Bluetooth-asetuksissa. Valitse radiosta vapaa FM-taajuus ja aseta
+        lähettimeen sama taajuus. Voit ladata iPadia lähettimen USB-C-portista, jos portti tukee latausta.
+      </p>
+      <h3>Kokeile ääntä</h3>
+      <p>
+        Käynnistä Yölinja ja vaihda profiilia kappaleen soidessa. FM-kirkkaus vähentää alakeskialueen kuminaa
+        ja korostaa laulun erottuvuutta. EQ-kytkimestä voit verrata asetusta alkuperäiseen sävyyn.
+      </p>
+      <h3>Soita omaa musiikkia</h3>
+      <p>
+        Valitse Lisää musiikkia ja poimi Tiedostot-apista esimerkiksi MP3-, AAC/M4A- tai WAV-tiedostoja.
+        Musiikki pysyy laitteessasi. EQ käsittelee tässä soittimessa soivaa ääntä. Spotify ja Apple Music
+        käyttävät omia ääniketjujaan.
+      </p>
+      <h3>Lisää Koti-valikkoon</h3>
+      <p>
+        Avaa osoite iPadin Safarissa. Valitse Jaa, tarvittaessa Katso lisää, sitten Lisää Koti-valikkoon.
+        Kytke Avaa verkkoappina päälle ja valitse Lisää.
+      </p>
+      <p id="offlineStatus" class="helpstatus"></p>
+      <h3>Auton tiedot</h3>
+      <p>
+        FM-lähetin välittää musiikin radiolle. Hetkellinen kulutus, DPF:n tila ja RPA-nollaus tarvitsevat oman
+        diagnostiikkayhteyden tai auton omat hallintalaitteet.
+      </p>
+    </dialog>
+    <div id="notice" role="status" aria-live="polite"></div>
+  </body>
+</html>
