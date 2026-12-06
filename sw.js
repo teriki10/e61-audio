@@ -1,6 +1,6 @@
 const scope = self.registration.scope;
 const cachePrefix = 'e61-aanipoyta:' + new URL(scope).pathname + ':';
-const cacheName = cachePrefix + 'v3';
+const cacheName = cachePrefix + 'v4';
 const indexUrl = new URL('index.html', scope).href;
 const audioUrl = new URL('yolinja.mp3', scope).href;
 const javascript = /^(application|text)\/(x-)?(java|ecma)script$/i;
